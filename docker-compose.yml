@@ -1,0 +1,35 @@
+services:
+  api:
+    build: .
+    container_name: incident-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - db_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "python - <<'PY'\nimport urllib.request,sys\ntry:\n  urllib.request.urlopen('http://localhost:8000/')\n  sys.exit(0)\nexcept Exception:\n  sys.exit(1)\nPY"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  bot:
+    build: .
+    container_name: incident-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN}
+      API_URL: ${API_URL}
+      DB_URL: ${DB_URL}
+    command: ["python", "-m", "bot.main"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db_data:
